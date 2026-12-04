@@ -1,5 +1,8 @@
+import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -33,13 +36,26 @@ class ChatViewModelTest {
     fun `send message should update state with MyMessage`() = runTest {
         val message = Message.MyMessage("TestMessage")
 
-        // TODO Задание 5: допишите юнит-тест
+        viewModel.sendMyMessage(message.text)
+
+        assertEquals(listOf(message), viewModel.state.value.messages)
     }
 
     @Test
     fun testReceiveMessage_concurrentMessages() = runTest {
         val messagesToSend = (1..100).map { Message.MyMessage("Message $it") }
 
-        // TODO Задание 6: допишите юнит-тест
+        coroutineScope {
+            messagesToSend.map {
+                launch(Dispatchers.Default) {
+                    viewModel.sendMyMessage(it.text)
+                }
+            }
+        }
+
+        val actualMessages = viewModel.state.value.messages
+
+        assertEquals(100, actualMessages.size)
+        assertEquals(messagesToSend.toSet(), actualMessages.toSet())
     }
 }
